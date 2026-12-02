@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync, writeFileSync } from "node:fs";
 import { SessionManager, type ExtensionAPI, type ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { buildPreview, CAPTURE_LIMIT, contentText, diffSnapshot, makeDiff, RequestHistory, requestSnapshot } from "../src/snapshots.ts";
 import { EDIT_ERROR, fixture, usage } from "./fixtures.ts";
@@ -115,6 +116,32 @@ test("Preview shows parameters beside matched results without double counting or
   const compacted = buildPreview(compactedContext, pi);
   assert.ok(compacted.sections.find((s) => s.id === resultId)!.text.includes('"path": "second.ts"'));
   assert.equal((compacted.sections[0].raw as any).estimate.tokens, result.estimate!.tokens, "a historical call reference is not retained context");
+});
+
+test("Preview preserves a large UTF-8 session entry after a fresh disk reopen", (t) => {
+  const f = fixture(); t.after(f.cleanup);
+  const text = "start\n" + "工具 🧪 café\u2028line\n".repeat(6000) + "exact tail marker";
+  assert.ok(Buffer.byteLength(text) > 64 * 1024);
+  const entry = { type: "message", id: "large-user", parentId: "latest", timestamp: "2026-01-01T00:00:01.000Z",
+    message: { role: "user", content: text, timestamp: 4 } };
+  writeFileSync(f.path, [...f.entries, entry].map((e) => JSON.stringify(e)).join("\n") + "\n", { mode: 0o600 });
+  const original = readFileSync(f.path, "utf8");
+  const pi = { getActiveTools: () => [], getAllTools: () => [] } as unknown as ExtensionAPI;
+  for (let reopen = 0; reopen < 2; reopen++) {
+    const manager = SessionManager.open(f.path);
+    const branchBefore = JSON.stringify(manager.getBranch());
+    const ctx = { sessionManager: manager, getSystemPrompt: () => "", getSystemPromptOptions: () => ({}),
+      getContextUsage: () => undefined } as unknown as ExtensionCommandContext;
+    const preview = buildPreview(ctx, pi);
+    const sections = preview.sections.filter((s) => s.id === entry.id);
+    assert.equal(sections.length, 1);
+    assert.equal(sections[0].status, "included");
+    assert.equal(sections[0].text, `[user]\n${text}`);
+    assert.equal(sections[0].estimate?.tokens, Math.ceil(text.length / 4));
+    assert.equal(preview.tailSectionId, entry.id);
+    assert.equal(JSON.stringify(manager.getBranch()), branchBefore);
+    assert.equal(readFileSync(f.path, "utf8"), original, "inspection must not rewrite the session");
+  }
 });
 
 test("captures snapshot payloads without mutation; only last two are retained", () => {
