@@ -125,7 +125,7 @@ npm test
 npm run test:tui
 ```
 
-The development install overrides the Pi host's pinned `minimatch` to 11.0.9 to avoid its [wildcard compilation](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), [literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4), and [pattern-cache retention](https://github.com/advisories/GHSA-hqmv-qgp3-jx75) advisories. Remove the override when the host pins a fixed version. This does not update an independently installed Pi host.
+The development install overrides the Pi host's pinned `minimatch` to 11.0.10 to avoid its [wildcard compilation](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), [literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4), and [pattern-cache retention](https://github.com/advisories/GHSA-hqmv-qgp3-jx75) advisories. Remove the override when the host pins a fixed version. This does not update an independently installed Pi host.
 
 Unit tests use temporary fixtures and do not create an authenticated runtime. The real-TUI smoke test uses a pseudo-terminal, a loopback-only fake provider, a temporary HOME and `PI_CODING_AGENT_DIR`, an empty auth file, an environment allowlist, and offline mode. It never reads your normal pi auth file or invokes 1Password. It exercises an explicitly loaded synthetic skill and nested instruction-cost navigation, live follow while a request is in flight, vim navigation, estimates, tool profiling/drill-down/resize, growth, capture/diff/export, editing, cancellation, undo, and subsequent compaction. No real model calls or API charges.
 
@@ -136,3 +136,5 @@ For manual isolated testing, use a temporary `PI_CODING_AGENT_DIR` **and** disab
 [MIT](LICENSE).
 
 The development lock also overrides `cross-spawn` to 7.1.2 to fix [Windows batch argument injection](https://github.com/advisories/GHSA-ghv9-86vm-4v8m). Version 8 removes the default callable/`.sync` API required by the pinned host, so this selects the newest compatible 7.x fix; remove the override when the host pins a fixed version. It does not update an installed Pi host. Windows runtime behavior is not validated by Linux tests.
+
+Minimatch 11.0.10 fixes [shared-cache isolation](https://github.com/advisories/GHSA-3924-r96c-gp9w). Regression tests exercise cache mutation isolation. This source update does not change an independently installed Pi host.
