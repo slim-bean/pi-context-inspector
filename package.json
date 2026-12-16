@@ -1,6 +1,6 @@
 {
   "name": "pi-context-inspector",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "license": "MIT",
   "description": "Inspect pi context, profile token/tool usage, and edit saved compaction summaries from a terminal overlay.",
   "repository": {
@@ -37,8 +37,9 @@
     "diff": "^9.0.0"
   },
   "overrides": {
-    "minimatch": "11.0.10",
-    "cross-spawn": "7.1.2"
+    "minimatch": "11.0.12",
+    "cross-spawn": "7.1.2",
+    "semver": "7.8.6"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
