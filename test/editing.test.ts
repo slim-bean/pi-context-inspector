@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { SessionManager, type ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { saveAndReopen } from "../src/editing.ts";
 import { commitRevision, proposeEdit, readSession } from "../src/revisions.ts";
@@ -59,6 +59,37 @@ test("detaches before writing, includes shutdown writes, resumes using fresh con
   assert.equal(runtime.getDraft(), "unsent user draft");
   assert.ok(runtime.notices.at(-1)?.startsWith("Saved summary"));
   assert.equal(readSession(f.path).byId.get("compact")!.summary, CORRECTED);
+});
+
+test("reopens a large UTF-8 summary without losing branch metadata or changing the session path", async (t) => {
+  const f = fixture(); t.after(f.cleanup);
+  const before = SUMMARY + "日本語 👩🏽‍💻 café\n".repeat(12000);
+  const after = before.replace("WRONG", "correct");
+  const entries = f.entries.map((entry) => "type" in entry && entry.type === "compaction" ? { ...entry, summary: before } : entry);
+  writeFileSync(f.path, entries.map((entry) => JSON.stringify(entry)).join("\n") + "\n");
+  const runtime = mockRuntime(f.path);
+  const original = SessionManager.open(f.path);
+  assert.equal(original.getSessionFile(), f.path);
+  assert.equal(original.getLeafId(), "latest");
+  let backupPath = "";
+  await saveAndReopen(runtime.ctx, proposeEdit(f.path, f.sessionId, "latest", "compact", before, after), (proposal) => {
+    const revision = commitRevision(proposal);
+    backupPath = revision.backupPath;
+    return revision;
+  });
+  const reopened = SessionManager.open(f.path);
+  const compaction = reopened.getEntry("compact");
+  assert.ok(compaction?.type === "compaction");
+  assert.equal(compaction.summary, after);
+  assert.equal(compaction.firstKeptEntryId, "kept-user");
+  assert.deepEqual(compaction.details, { readFiles: ["README.md"], custom: true });
+  assert.equal(reopened.getSessionFile(), f.path);
+  assert.equal(reopened.getSessionId(), f.sessionId);
+  assert.equal(reopened.getBranch().at(-1)?.type, "custom");
+  assert.equal(readSession(backupPath).byId.get("compact")!.summary, before);
+  assert.equal(readSession(f.path).byId.get("shutdown")!.customType, "test");
+  assert.equal(runtime.getDraft(), "unsent user draft");
+  assert.ok(runtime.notices.at(-1)?.startsWith("Saved summary"));
 });
 
 test("refuses a branch that changed while the review was open", async (t) => {

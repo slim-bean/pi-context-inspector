@@ -1,6 +1,6 @@
 # pi-context-inspector
 
-A terminal-first pi extension for inspecting context, profiling token/tool usage, and correcting saved compaction summaries. Tested with pi **1.6.1** (including the isolated real-TUI smoke test), Node 22.19+.
+A terminal-first pi extension for inspecting context, profiling token/tool usage, and correcting saved compaction summaries. Tested with pi **1.10.0** (including the isolated real-TUI smoke test), Node 22.19+.
 
 ## Install
 
@@ -125,7 +125,7 @@ npm test
 npm run test:tui
 ```
 
-The development install overrides the Pi host's pinned `minimatch` to 11.0.12 to avoid its [wildcard compilation](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), [literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4), and [pattern-cache retention](https://github.com/advisories/GHSA-hqmv-qgp3-jx75) advisories. Remove the override when the host pins a fixed version. This does not update an independently installed Pi host.
+The development install overrides the Pi host's pinned `minimatch` to 11.0.12 to avoid its [wildcard compilation](https://github.com/advisories/GHSA-cf2h-pxjq-68xw), [literal escaping](https://github.com/advisories/GHSA-c859-jr93-m5j4), and [pattern-cache retention](https://github.com/advisories/GHSA-hqmv-qgp3-jx75) advisories. Remove the override when the host pins a fixed version. This does not update an independently installed Pi host. These npm overrides apply to separately resolved dependencies, not copies embedded in Pi's prebundled CLI. The Pi 1.10.0 CLI still embeds older matcher/semver implementations; a clean npm audit and the dependency-security tests below do not establish that those embedded copies are patched.
 
 Unit tests use temporary fixtures and do not create an authenticated runtime. The real-TUI smoke test uses a pseudo-terminal, a loopback-only fake provider, a temporary HOME and `PI_CODING_AGENT_DIR`, an empty auth file, an environment allowlist, and offline mode. It never reads your normal pi auth file or invokes 1Password. It exercises an explicitly loaded synthetic skill and nested instruction-cost navigation, live follow while a request is in flight, vim navigation, estimates, tool profiling/drill-down/resize, growth, capture/diff/export, editing, cancellation, undo, and subsequent compaction. No real model calls or API charges.
 
