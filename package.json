@@ -1,6 +1,6 @@
 {
   "name": "pi-context-inspector",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "license": "MIT",
   "description": "Inspect pi context, profile token/tool usage, and edit saved compaction summaries from a terminal overlay.",
   "repository": {
@@ -50,6 +50,6 @@
     "@earendil-works/pi-tui": "^1.10.0",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
